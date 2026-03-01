@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>随机抽取工具 - 30vs10</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            min-height: 100vh; 
+            padding: 15px; 
+        }
+        .container { max-width: 600px; margin: 0 auto; }
+        h1 { text-align: center; color: white; font-size: 24px; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: rgba(255,255,255,0.9); font-size: 14px; margin-bottom: 20px; }
+        
+        .preset-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            margin: 0 auto 15px;
+            display: block;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+        }
+        .preset-btn:active { background: rgba(255,255,255,0.3); }
+        
+        .input-section { 
+            background: rgba(255,255,255,0.95); 
+            border-radius: 16px; 
+            padding: 15px; 
+            margin-bottom: 15px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+        }
+        .label { 
+            font-weight: 600; 
+            color: #333; 
+            margin-bottom: 8px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            font-size: 16px; 
+        }
+        .count { 
+            font-size: 13px; 
+            color: #666; 
+            font-weight: normal; 
+            background: #f0f0f0; 
+            padding: 3px 10px; 
+            border-radius: 12px; 
+        }
+        textarea { 
+            width: 100%; 
+            height: 100px; 
+            border: 2px solid #e0e0e0; 
+            border-radius: 10px; 
+            padding: 12px; 
+            font-size: 15px; 
+            resize: none; 
+            font-family: inherit; 
+        }
+        textarea:focus { outline: none; border-color: #667eea; }
+        
+        .quick-fill {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        .quick-btn {
+            flex: 1;
+            min-width: 60px;
+            padding: 8px;
+            border: none;
+            background: #f0f0f0;
+            color: #666;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .quick-btn:active { background: #e0e0e0; }
+        
+        .btn-row { display: flex; gap: 10px; margin-top: 8px; }
+        .btn-small { 
+            flex: 1; 
+            padding: 10px; 
+            border: none; 
+            background: #f5f5f5; 
+            color: #666; 
+            border-radius: 8px; 
+            font-size: 14px; 
+            cursor: pointer;
+        }
+        .btn-small:active { background: #e0e0e0; }
+        
+        .btn-primary { 
+            width: 100%; 
+            padding: 18px; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            border: none; 
+            border-radius: 12px; 
+            font-size: 18px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin: 20px 0; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .btn-primary:active { transform: scale(0.98); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        .result-section { 
+            display: none; 
+            background: rgba(255,255,255,0.95); 
+            border-radius: 16px; 
+            padding: 20px; 
+            margin-bottom: 15px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            animation: slideUp 0.4s ease;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .result-title { 
+            font-weight: 700; 
+            color: #333; 
+            margin-bottom: 15px; 
+            font-size: 17px; 
+            display: flex; 
+            justify-content: space-between;
+            align-items: center;
+        }
+        .result-count { 
+            font-size: 13px; 
+            color: #888; 
+            font-weight: normal; 
+            background: #f5f5f5;
+            padding: 4px 10px;
+            border-radius: 10px;
+        }
+        .tags { display: flex; flex-wrap: wrap; gap: 10px; }
+        .tag { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            padding: 12px 24px; 
+            border-radius: 25px; 
+            font-weight: bold; 
+            font-size: 18px; 
+            animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            cursor: pointer;
+        }
+        .tag.pink { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        @keyframes pop {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .toast { 
+            position: fixed; 
+            bottom: 80px; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            background: rgba(0,0,0,0.85); 
+            color: white; 
+            padding: 14px 28px; 
+            border-radius: 30px; 
+            font-size: 15px; 
+            opacity: 0; 
+            transition: opacity 0.3s; 
+            pointer-events: none; 
+            z-index: 1000;
+        }
+        .toast.show { opacity: 1; }
+        .tips {
+            text-align: center;
+            color: rgba(255,255,255,0.7);
+            font-size: 13px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎲 随机抽取工具</h1>
+        <p class="subtitle">30个序号 vs 10个序号</p>
+        
+        <button class="preset-btn" onclick="fillPreset()">⚡ 快速填充：1-30 和 1-10</button>
+        
+        <div class="input-section">
+            <div class="label">
+                <span>📋 第一组（30个）</span>
+                <span class="count" id="countA">0 个</span>
+            </div>
+            <textarea id="inputA" placeholder="输入1-30的序号，用逗号或空格分隔"></textarea>
+            <div class="quick-fill">
+                <button class="quick-btn" onclick="fillA()">填充1-30</button>
+                <button class="btn-small" onclick="clearA()" style="margin-top:0;flex:0.5">清空</button>
+                <button class="btn-small" onclick="pasteA()" style="margin-top:0;flex:0.5">粘贴</button>
+            </div>
+        </div>
+        
+        <div class="input-section">
+            <div class="label">
+                <span>📋 第二组（10个）</span>
+                <span class="count" id="countB">0 个</span>
+            </div>
+            <textarea id="inputB" placeholder="输入1-10的序号，用逗号或空格分隔"></textarea>
+            <div class="quick-fill">
+                <button class="quick-btn" onclick="fillB()">填充1-10</button>
+                <button class="btn-small" onclick="clearB()" style="margin-top:0;flex:0.5">清空</button>
+                <button class="btn-small" onclick="pasteB()" style="margin-top:0;flex:0.5">粘贴</button>
+            </div>
+        </div>
+        
+        <button class="btn-primary" id="drawBtn" onclick="draw()">🚀 开始抽取（多抽3，少抽2）</button>
+        <p class="tips">点击结果中的序号可直接复制</p>
+        
+        <div id="resultA" class="result-section">
+            <div class="result-title">
+                <span id="titleA">大量组（30个）</span>
+                <span class="result-count" id="infoA">抽取 3 个</span>
+            </div>
+            <div class="tags" id="tagsA"></div>
+        </div>
+        
+        <div id="resultB" class="result-section">
+            <div class="result-title">
+                <span id="titleB">小量组（10个）</span>
+                <span class="result-count" id="infoB">抽取 2 个</span>
+            </div>
+            <div class="tags" id="tagsB"></div>
+        </div>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // 实时统计
+        document.getElementById('inputA').addEventListener('input', () => updateCount('A'));
+        document.getElementById('inputB').addEventListener('input', () => updateCount('B'));
+
+        function updateCount(group) {
+            const val = document.getElementById('input' + group).value;
+            const arr = val.split(/[,，\s\n]+/).filter(v => v.trim());
+            const countEl = document.getElementById('count' + group);
+            countEl.textContent = arr.length + ' 个';
+            countEl.style.background = arr.length > 0 ? '#e8f5e9' : '#f0f0f0';
+            countEl.style.color = arr.length > 0 ? '#2e7d32' : '#666';
+        }
+
+        function fillPreset() {
+            fillA();
+            fillB();
+            showToast('✅ 已填充：1-30 和 1-10');
+        }
+
+        function fillA() {
+            const nums = Array.from({length: 30}, (_, i) => i + 1);
+            document.getElementById('inputA').value = nums.join(', ');
+            updateCount('A');
+        }
+
+        function fillB() {
+            const nums = Array.from({length: 10}, (_, i) => i + 1);
+            document.getElementById('inputB').value = nums.join(', ');
+            updateCount('B');
+        }
+
+        function clearA() { 
+            document.getElementById('inputA').value = ''; 
+            updateCount('A'); 
+        }
+        function clearB() { 
+            document.getElementById('inputB').value = ''; 
+            updateCount('B'); 
+        }
+        
+        async function pasteA() {
+            try {
+                const text = await navigator.clipboard.readText();
+                document.getElementById('inputA').value = text;
+                updateCount('A');
+                showToast('已粘贴');
+            } catch(e) { showToast('请手动粘贴'); }
+        }
+        
+        async function pasteB() {
+            try {
+                const text = await navigator.clipboard.readText();
+                document.getElementById('inputB').value = text;
+                updateCount('B');
+                showToast('已粘贴');
+            } catch(e) { showToast('请手动粘贴'); }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        function draw() {
+            const a = document.getElementById('inputA').value.split(/[,，\s\n]+/).filter(v => v.trim());
+            const b = document.getElementById('inputB').value.split(/[,，\s\n]+/).filter(v => v.trim());
+            
+            if (a.length === 0 || b.length === 0) {
+                showToast('⚠️ 请确保两组都有数据');
+                return;
+            }
+            
+            if (a.length < 2 || b.length < 2) {
+                showToast('⚠️ 每组至少需要 2 个数据');
+                return;
+            }
+            
+            const btn = document.getElementById('drawBtn');
+            btn.disabled = true;
+            btn.textContent = '抽取中...';
+            
+            setTimeout(() => {
+                // 判断哪组多
+                let large, small, largeName, smallName;
+                if (a.length >= b.length) {
+                    large = a; small = b;
+                    largeName = `第一组（${a.length}个）`; 
+                    smallName = `第二组（${b.length}个）`;
+                } else {
+                    large = b; small = a;
+                    largeName = `第二组（${b.length}个）`; 
+                    smallName = `第一组（${a.length}个）`;
+                }
+                
+                // Fisher-Yates 洗牌
+                const shuffle = arr => {
+                    const newArr = [...arr];
+                    for (let i = newArr.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+                    }
+                    return newArr;
+                };
+                
+                const largeRes = shuffle(large).slice(0, 3);
+                const smallRes = shuffle(small).slice(0, 2);
+                
+                // 显示结果
+                document.getElementById('resultA').style.display = 'block';
+                document.getElementById('resultB').style.display = 'block';
+                
+                document.getElementById('titleA').textContent = largeName;
+                document.getElementById('infoA').textContent = `抽 3 个`;
+                document.getElementById('tagsA').innerHTML = largeRes.map((v, i) => 
+                    `<span class="tag" style="animation-delay:${i*0.1}s" onclick="copy('${v}')">${v}</span>`
+                ).join('');
+                
+                document.getElementById('titleB').textContent = smallName;
+                document.getElementById('infoB').textContent = `抽 2 个`;
+                document.getElementById('tagsB').innerHTML = smallRes.map((v, i) => 
+                    `<span class="tag pink" style="animation-delay:${i*0.1}s" onclick="copy('${v}')">${v}</span>`
+                ).join('');
+                
+                btn.disabled = false;
+                btn.textContent = '🚀 再次抽取';
+                
+                setTimeout(() => {
+                    document.getElementById('resultA').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 100);
+                
+                showToast('🎉 抽取完成！');
+            }, 500);
+        }
+
+        function copy(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('✅ 已复制：' + text);
+            }).catch(() => {
+                const input = document.createElement('textarea');
+                input.value = text;
+                document.body.appendChild(input);
+                input.select();
+                document.execCommand('copy');
+                document.body.removeChild(input);
+                showToast('✅ 已复制：' + text);
+            });
+        }
+    </script>
+</body>
+</html>
